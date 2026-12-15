@@ -36,7 +36,7 @@ jobs:
           case "$version" in
             *-SNAPSHOT)
               git clone --depth 1 https://github.com/naofum/jcobol.git "$RUNNER_TEMP/jcobol"
-              (cd "$RUNNER_TEMP/jcobol" && bash ./gradlew :jcobol-jcl:publishToMavenLocal --no-daemon -x javadoc) ;;
+              (cd "$RUNNER_TEMP/jcobol" && bash ./gradlew :jcobol-encoding:publishToMavenLocal :jcobol-runtime:publishToMavenLocal :jcobol-jcl:publishToMavenLocal --no-daemon) ;;
           esac
       - name: Build and test
         run: bash ./gradlew build --no-daemon
