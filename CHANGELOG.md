@@ -15,3 +15,6 @@ All notable changes to this project are documented in this file. The format is b
 - `Form`: green bar continuous form, plain paper, or a Thinreports layout as the background.
 - The `lp2pdf` command, with options as arguments or an MVS-style PARM, `DD_SYSUT1` and
   `DD_SYSUT2` for use from JCL, and text, fixed-length, and JCOBOL variable-length records.
+- `PrintOptions` and `Records`: the command options and record formats, for other tools.
+- `PdfSysoutWriter`: the JCOBOL SYSOUT writer `pdf`, with `fcb.NAME` and `forms.NAME`
+  settings for the `FCB` and `FORMS` of DD statements, and `COPIES`.

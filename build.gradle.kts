@@ -24,6 +24,13 @@ allprojects {
 
     repositories {
         mavenCentral()
+        // Development versions of JCOBOL, from gradlew publishToMavenLocal in the jcobol project.
+        mavenLocal {
+            mavenContent {
+                snapshotsOnly()
+                includeGroup("io.github.naofum")
+            }
+        }
     }
 }
 

@@ -79,6 +79,40 @@ LP2PDF.log     = command
 JCOBOL keeps `RECFM=FBA` datasets as fixed-length records without line separators, so the PARM
 gives the record format and length. SYSOUT spool files are text lines (the default).
 
+### As a JCOBOL SYSOUT writer
+
+The jar is also the `pdf` SYSOUT writer of JCOBOL 0.2.0 and later: after a job, it prints the
+SYSOUT datasets of the output classes you route to it, with the `FCB`, `FORMS`, and
+`COPIES` of their DD statements. Give a routing file with `jcobol job run --sysout FILE`:
+
+```properties
+classpath    = tools/lineprinter-pdf-0.1.0-all.jar
+A.writer     = pdf
+A.font       = fonts/ipag.ttf
+A.fcb.STD1   = 1:1,12:60
+A.forms.INV1 = forms/invoice.tlf
+```
+
+```jcl
+//REPORT   DD SYSOUT=A,FCB=STD1,FORMS=INV1,COPIES=2
+```
+
+The PDF is written next to the spool file in the job directory, as `<step>.<dd>.pdf`, and the
+job log shows `JCB010I S1.REPORT CLASS A - WRITTEN BY PDF TO S1.REPORT.pdf`.
+
+| Setting | Meaning |
+|---|---|
+| `paper`, `columns`, `lines`, `cpi`, `lpi`, `channels`, `form`, `cc`, `encoding`, `recfm`, `lrecl`, `copies` | As the command options; `copies` applies when the DD has no `COPIES` |
+| `font` | Font files, separated by commas |
+| `fcb.NAME` | Channels for `FCB=NAME`, as `CH:LINE,...`; an `FCB` without a setting is an error (`JCB011E`) |
+| `forms.NAME` | Form for `FORMS=NAME` or `SYSOUT=(class,,NAME)`: `greenbar`, `plain`, or a `.tlf` file |
+| `output` | A directory for the PDF files, named `<job>.<jobid>.<step>.<dd>.pdf` |
+
+Without `recfm`, the record format comes from the dataset: fixed-length records for `F...`
+with a record length when the file has no line feeds, JCOBOL variable records for `V...`, and
+text lines otherwise (reports written with `WRITE ... ADVANCING`, utility messages). A format
+ending in `A` turns on ASA carriage control.
+
 ## Library
 
 ```kotlin
@@ -113,7 +147,9 @@ try (LinePrinter printer = LinePrinter.builder()
 ./gradlew build
 ```
 
-The tests that print Japanese use IPA Gothic from a
+While `jcobolVersion` in `gradle.properties` is a `-SNAPSHOT`, the build needs JCOBOL in the
+local Maven repository: run `gradlew publishToMavenLocal` in the jcobol project first. The
+tests that print Japanese use IPA Gothic from a
 [thinreports-java](https://github.com/naofum/thinreports-java) checkout next to this project and
 are skipped without it.
 

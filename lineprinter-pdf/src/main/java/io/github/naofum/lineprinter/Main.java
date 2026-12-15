@@ -16,14 +16,11 @@
 package io.github.naofum.lineprinter;
 
 import java.io.BufferedInputStream;
-import java.io.BufferedReader;
 import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintStream;
-import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -32,8 +29,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * The {@code lp2pdf} command: prints a text file as a line printer listing in PDF.
@@ -54,9 +49,6 @@ public final class Main {
     /** Return code for input or output errors. */
     static final int RC_IO = 16;
 
-    private static final Set<String> OPTIONS = Set.of("cc", "paper", "columns", "lines", "cpi", "lpi",
-            "channels", "form", "font", "encoding", "copies", "recfm", "lrecl");
-    private static final float STANDARD_MARGIN = 0.25f * PrintFormat.INCH;
 
     private static final String HELP = """
             Usage: lp2pdf [options] [INPUT [OUTPUT]]
@@ -113,13 +105,7 @@ public final class Main {
             Map<String, String> env) {
         Map<String, List<String>> options = new LinkedHashMap<>();
         List<String> files = new ArrayList<>();
-        PrintFormat format;
-        CarriageControl carriageControl;
-        Form form;
-        Charset encoding;
-        int copies;
-        String recfm;
-        int lrecl;
+        PrintOptions print;
         try {
             for (int index = 0; index < args.length; index++) {
                 String arg = args[index];
@@ -130,7 +116,7 @@ public final class Main {
                 if (arg.startsWith("--")) {
                     int equals = arg.indexOf('=');
                     String name = (equals < 0 ? arg.substring(2) : arg.substring(2, equals)).toLowerCase(Locale.ROOT);
-                    if (!OPTIONS.contains(name)) {
+                    if (!PrintOptions.NAMES.contains(name)) {
                         throw new IllegalArgumentException("Unknown option " + arg);
                     }
                     String value;
@@ -151,29 +137,7 @@ public final class Main {
             if (files.size() > 2) {
                 throw new IllegalArgumentException("Too many files: " + files);
             }
-            format = format(options);
-            recfm = last(options, "recfm", "text").toUpperCase(Locale.ROOT);
-            if (!recfm.matches("TEXT|FB?A?|VB?A?")) {
-                throw new IllegalArgumentException("Invalid recfm: " + recfm);
-            }
-            lrecl = recfm.startsWith("F") ? positive(options, "lrecl", 0) : 0;
-            if (recfm.startsWith("F") && lrecl == 0) {
-                throw new IllegalArgumentException("--recfm " + recfm + " needs --lrecl");
-            }
-            String defaultCc = recfm.endsWith("A") ? "asa" : "none";
-            carriageControl = switch (last(options, "cc", defaultCc).toLowerCase(Locale.ROOT)) {
-                case "asa", "a" -> CarriageControl.ASA;
-                case "none", "n" -> CarriageControl.NONE;
-                default -> throw new IllegalArgumentException("Invalid cc: " + last(options, "cc", ""));
-            };
-            String formName = last(options, "form", "greenbar");
-            form = switch (formName.toLowerCase(Locale.ROOT)) {
-                case "greenbar" -> Form.greenBar(format);
-                case "plain" -> Form.plain();
-                default -> Form.thinreports(Path.of(formName), Map.of());
-            };
-            encoding = Charset.forName(last(options, "encoding", "UTF-8"));
-            copies = positive(options, "copies", 1);
+            print = PrintOptions.parse(options, Path.of(""));
         } catch (IOException e) {
             stderr.println("LP2PDF: " + e);
             return RC_IO;
@@ -195,19 +159,12 @@ public final class Main {
             } else {
                 source = Path.of(input);
             }
-            OutputStream out = output.equals("-") ? new NonClosing(stdout) : Files.newOutputStream(Path.of(output));
-            LinePrinter.Builder builder = LinePrinter.builder().format(format).form(form)
-                    .carriageControl(carriageControl);
-            for (String font : options.getOrDefault("font", List.of())) {
-                builder.font(Path.of(font));
+            if (!Files.isRegularFile(source)) {
+                throw new IOException("Input not found: " + source);
             }
-            try (LinePrinter printer = builder.build(out)) {
-                for (int count = 0; count < copies; count++) {
-                    printer.eject();
-                    try (InputStream in = new BufferedInputStream(Files.newInputStream(source))) {
-                        printRecords(printer, in, recfm, lrecl, encoding);
-                    }
-                }
+            OutputStream out = output.equals("-") ? new NonClosing(stdout) : Files.newOutputStream(Path.of(output));
+            try (LinePrinter printer = print.printer(out)) {
+                print.printCopies(printer, () -> new BufferedInputStream(Files.newInputStream(source)));
             }
             return 0;
         } catch (IOException | RuntimeException e) {
@@ -224,40 +181,10 @@ public final class Main {
         }
     }
 
-    private static void printRecords(LinePrinter printer, InputStream in, String recfm, int lrecl, Charset encoding)
-            throws IOException {
-        if (recfm.equals("TEXT")) {
-            printer.printAll(new BufferedReader(new InputStreamReader(in, encoding)));
-            return;
-        }
-        while (true) {
-            int length = lrecl;
-            if (recfm.startsWith("V")) {
-                int high = in.read();
-                if (high < 0) {
-                    return;
-                }
-                int low = in.read();
-                if (low < 0) {
-                    throw new IOException("Truncated record length");
-                }
-                length = high << 8 | low;
-            }
-            byte[] record = in.readNBytes(length);
-            if (record.length == 0 && length > 0) {
-                return;
-            }
-            if (record.length < length) {
-                throw new IOException("Truncated record: " + record.length + " of " + length + " bytes");
-            }
-            printer.print(new String(record, encoding));
-        }
-    }
-
     /** Whether an argument is a PARM such as {@code CC=ASA,FORM=PLAIN}. */
     private static boolean isParm(String arg) {
         int equals = arg.indexOf('=');
-        return equals > 0 && OPTIONS.contains(arg.substring(0, equals).toLowerCase(Locale.ROOT));
+        return equals > 0 && PrintOptions.NAMES.contains(arg.substring(0, equals).toLowerCase(Locale.ROOT));
     }
 
     /** Parses a PARM. A part without {@code =} continues the previous value, as in {@code CHANNELS=1:1,12:60}. */
@@ -266,7 +193,7 @@ public final class Main {
         for (String part : parm.split(",", -1)) {
             int equals = part.indexOf('=');
             String key = equals > 0 ? part.substring(0, equals).toLowerCase(Locale.ROOT) : null;
-            if (key != null && OPTIONS.contains(key)) {
+            if (key != null && PrintOptions.NAMES.contains(key)) {
                 name = key;
                 options.computeIfAbsent(name, k -> new ArrayList<>()).add(part.substring(equals + 1));
             } else if (name != null) {
@@ -276,66 +203,6 @@ public final class Main {
                 throw new IllegalArgumentException("Invalid PARM: " + parm);
             }
         }
-    }
-
-    private static PrintFormat format(Map<String, List<String>> options) {
-        float[] paper = PrintFormat.paperSize(last(options, "paper", "15x11in"));
-        int columns = positive(options, "columns", 132);
-        int lines = positive(options, "lines", 66);
-        float columnPitch = pitch(options, "cpi", columns, paper[0]);
-        float linePitch = pitch(options, "lpi", lines, paper[1]);
-        PrintFormat format = PrintFormat.of(paper[0], paper[1], columns, lines, columnPitch, linePitch);
-        String channels = last(options, "channels", null);
-        if (channels != null) {
-            Map<Integer, Integer> map = new TreeMap<>();
-            for (String channel : channels.split("[,;/ ]+")) {
-                String[] parts = channel.split(":");
-                if (parts.length != 2) {
-                    throw new IllegalArgumentException("Invalid channels: " + channels);
-                }
-                map.put(Integer.parseInt(parts[0].strip()), Integer.parseInt(parts[1].strip()));
-            }
-            format = format.withChannels(map);
-        }
-        return format;
-    }
-
-    /**
-     * The pitch of an explicit {@code cpi} or {@code lpi}, else the standard 10 cpi or 6 lpi when
-     * it fits on the paper, else the pitch that fills the paper inside a quarter-inch margin.
-     */
-    private static float pitch(Map<String, List<String>> options, String name, int count, float paper) {
-        String value = last(options, name, null);
-        if (value != null) {
-            float perInch = Float.parseFloat(value);
-            if (perInch <= 0) {
-                throw new IllegalArgumentException("Invalid " + name + ": " + value);
-            }
-            return PrintFormat.INCH / perInch;
-        }
-        float standard = PrintFormat.INCH / (name.equals("cpi") ? 10 : 6);
-        return count * standard <= paper ? standard : (paper - 2 * STANDARD_MARGIN) / count;
-    }
-
-    private static int positive(Map<String, List<String>> options, String name, int defaultValue) {
-        String value = last(options, name, null);
-        if (value == null) {
-            return defaultValue;
-        }
-        try {
-            int number = Integer.parseInt(value.strip());
-            if (number > 0) {
-                return number;
-            }
-        } catch (NumberFormatException e) {
-            // Reported below.
-        }
-        throw new IllegalArgumentException("Invalid " + name + ": " + value);
-    }
-
-    private static String last(Map<String, List<String>> options, String name, String defaultValue) {
-        List<String> values = options.get(name);
-        return values == null ? defaultValue : values.get(values.size() - 1);
     }
 
     /** Standard output, which closing the printer must not close. */

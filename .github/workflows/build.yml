@@ -30,5 +30,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Ensure Gradle Wrapper is executable
         run: chmod +x gradlew
+      - name: Build a JCOBOL snapshot when the build uses one
+        run: |
+          version=$(sed -n 's/^jcobolVersion=//p' gradle.properties)
+          case "$version" in
+            *-SNAPSHOT)
+              git clone --depth 1 https://github.com/naofum/jcobol.git "$RUNNER_TEMP/jcobol"
+              (cd "$RUNNER_TEMP/jcobol" && bash ./gradlew :jcobol-jcl:publishToMavenLocal --no-daemon -x javadoc) ;;
+          esac
       - name: Build and test
         run: bash ./gradlew build --no-daemon

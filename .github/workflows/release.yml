@@ -47,6 +47,8 @@ jobs:
             exit 1
           fi
           case "$version" in *-SNAPSHOT) echo "A release version must not be a SNAPSHOT"; exit 1;; esac
+          case "$(sed -n 's/^jcobolVersion=//p' gradle.properties)" in
+            *-SNAPSHOT) echo "A release must use a released JCOBOL version"; exit 1;; esac
       - name: Build and test
         run: bash ./gradlew build --no-daemon
       - name: Upload to Maven Central
