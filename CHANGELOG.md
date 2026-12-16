@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. The format is b
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-16
 
 ### Added
 
@@ -18,3 +18,5 @@ All notable changes to this project are documented in this file. The format is b
 - `PrintOptions` and `Records`: the command options and record formats, for other tools.
 - `PdfSysoutWriter`: the JCOBOL SYSOUT writer `pdf`, with `fcb.NAME` and `forms.NAME`
   settings for the `FCB` and `FORMS` of DD statements, and `COPIES`.
+
+[0.1.0]: https://github.com/naofum/lineprinter-pdf/releases/tag/v0.1.0
