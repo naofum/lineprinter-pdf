@@ -19,7 +19,7 @@ plugins {
 
 dependencies {
     api("org.apache.pdfbox:pdfbox:3.0.8")
-    implementation("io.github.naofum:thinreports-java:2.1.0")
+    implementation("io.github.naofum:thinreports-java:2.1.1")
     // The JCOBOL SYSOUT writer: JCOBOL provides jcobol-jcl when it loads the writer.
     compileOnly("io.github.naofum:jcobol-jcl:${property("jcobolVersion")}")
     testImplementation("io.github.naofum:jcobol-jcl:${property("jcobolVersion")}")

@@ -45,7 +45,7 @@ lp2pdf [options] [INPUT [OUTPUT]]
 ```
 
 ```bash
-java -jar lineprinter-pdf-0.1.0-all.jar --cc asa --font ipag.ttf listing.txt listing.pdf
+java -jar lineprinter-pdf-0.2.0-all.jar --cc asa --font ipag.ttf listing.txt listing.pdf
 ```
 
 Without INPUT, the command reads the file named by the environment variable `DD_SYSUT1`, else
@@ -66,7 +66,7 @@ With the [JCOBOL](https://github.com/naofum/jcobol) JCL runner, register the com
 
 ```properties
 LP2PDF.command = java
-LP2PDF.args    = -jar tools/lineprinter-pdf-0.1.0-all.jar ${PARM}
+LP2PDF.args    = -jar tools/lineprinter-pdf-0.2.0-all.jar ${PARM}
 LP2PDF.log     = command
 ```
 
@@ -86,7 +86,7 @@ SYSOUT datasets of the output classes you route to it, with the `FCB`, `FORMS`, 
 `COPIES` of their DD statements. Give a routing file with `jcobol job run --sysout FILE`:
 
 ```properties
-classpath    = tools/lineprinter-pdf-0.1.0-all.jar
+classpath    = tools/lineprinter-pdf-0.2.0-all.jar
 A.writer     = pdf
 A.font       = fonts/ipag.ttf
 A.fcb.STD1   = 1:1,12:60
@@ -117,7 +117,7 @@ ending in `A` turns on ASA carriage control.
 
 ```kotlin
 dependencies {
-    implementation("io.github.naofum:lineprinter-pdf:0.1.0")
+    implementation("io.github.naofum:lineprinter-pdf:0.2.0")
 }
 ```
 

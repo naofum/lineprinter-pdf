@@ -4,7 +4,11 @@ All notable changes to this project are documented in this file. The format is b
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-22
+
+### Security
+
+- Updated thinreports-java to 2.1.1 to fix known vulnerabilities.
 
 ## [0.1.0] - 2026-12-16
 
@@ -21,4 +25,5 @@ All notable changes to this project are documented in this file. The format is b
 - `PdfSysoutWriter`: the JCOBOL SYSOUT writer `pdf`, with `fcb.NAME` and `forms.NAME`
   settings for the `FCB` and `FORMS` of DD statements, and `COPIES`.
 
+[0.2.0]: https://github.com/naofum/lineprinter-pdf/releases/tag/v0.2.0
 [0.1.0]: https://github.com/naofum/lineprinter-pdf/releases/tag/v0.1.0
